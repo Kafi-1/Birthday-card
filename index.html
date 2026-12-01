@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f2a" />
+  <title>BirthdayBox — Surprise Card & QR Generator / সারপ্রাইজ কার্ড ও QR জেনারেটর</title>
+  <meta name="description" content="Free birthday surprise cards with photos, voice message and PIN-protected link. বিনামূল্যে সারপ্রাইজ কার্ড বানান।" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎉</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0f2a; --bg2:#151a45; --card:#1a2052; --pink:#ff6b9d; --or:#ff4d7a; --gold:#ffd27a; --lav:#b79cff;
+      --text:#f4f1ff; --muted:#c9b8e0; --line:rgba(183,156,255,.2); --radius:20px;
+      --grad:linear-gradient(135deg,var(--or),var(--pink));
+      color-scheme:dark;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{scroll-behavior:smooth}
+    body{
+      min-height:100vh;background:var(--bg);color:var(--text);
+      font-family:'Nunito','Noto Sans Bengali',system-ui,sans-serif;line-height:1.6;overflow-x:hidden;
+      background-image:
+        radial-gradient(60vw 50vw at 10% -10%,rgba(255,77,122,.22),transparent 60%),
+        radial-gradient(55vw 45vw at 100% 10%,rgba(183,156,255,.2),transparent 60%),
+        radial-gradient(50vw 40vw at 50% 110%,rgba(255,210,122,.12),transparent 60%);
+      background-attachment:fixed;
+    }
+    .floaty{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .floaty span{position:absolute;bottom:-40px;font-size:26px;opacity:.0;animation:rise linear infinite}
+    @keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:.5}100%{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+    .container{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:0 18px calc(40px + env(safe-area-inset-bottom,0px))}
+
+    /* top bar */
+    .topbar{position:sticky;top:0;z-index:20;margin:0 -18px;padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 10px;
+      background:rgba(11,15,42,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .bar{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .logo{font-family:'Fredoka',sans-serif;font-size:1.5rem;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--pink));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none}
+    .langbar{display:flex;gap:6px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+    .langbar button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:999px;font:700 13px 'Nunito','Noto Sans Bengali',sans-serif;cursor:pointer;transition:.2s}
+    .langbar button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(255,77,122,.4)}
+
+    nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 28px}
+    .nav-btn{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);padding:10px 20px;border-radius:999px;font-weight:700;font-size:.93rem;cursor:pointer;transition:all .25s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+    .nav-btn:hover,.nav-btn.active{background:var(--grad);border-color:transparent;transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,77,122,.35)}
+
+    /* hero */
+    .hero{position:relative;overflow:hidden;text-align:center;padding:52px 24px 46px;border-radius:28px;border:1px solid var(--line);
+      background:linear-gradient(150deg,rgba(26,32,82,.9),rgba(21,26,69,.6));margin-bottom:30px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+    .hero::before{content:'';position:absolute;inset:-40% -20% auto -20%;height:100%;background:radial-gradient(circle at 30% 30%,rgba(255,107,157,.25),transparent 55%);pointer-events:none}
+    .hero .gift{font-size:4.2rem;display:inline-block;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 12px 18px rgba(255,77,122,.35));position:relative}
+    @keyframes bob{50%{transform:translateY(-10px) rotate(-4deg)}}
+    .hero h1{position:relative;font-family:'Fredoka','Noto Sans Bengali',sans-serif;font-size:clamp(1.8rem,6vw,2.7rem);line-height:1.2;margin:10px auto 14px;max-width:640px}
+    .hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--gold),var(--pink));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .hero p{position:relative;color:var(--muted);font-size:1.05rem;max-width:560px;margin:0 auto 26px}
+    .cta-group{position:relative;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 28px;border-radius:999px;font:800 1rem 'Nunito','Noto Sans Bengali',sans-serif;text-decoration:none;border:none;cursor:pointer;transition:all .25s;color:#fff}
+    .btn-primary{background:var(--grad);box-shadow:0 8px 28px rgba(255,77,122,.4)}
+    .btn-primary:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(255,77,122,.5)}
+    .btn-secondary{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+    .btn-secondary:hover{background:rgba(255,255,255,.15)}
+    .chips{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px}
+    .chips span{font-size:.82rem;font-weight:700;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#efe6ff}
+
+    h2.title{font-family:'Fredoka','Noto Sans Bengali',sans-serif;font-size:1.6rem;text-align:center;margin-bottom:6px}
+    .sub{text-align:center;color:var(--muted);margin-bottom:24px}
+
+    /* steps */
+    .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:38px}
+    .step{position:relative;padding:22px 20px 20px;border-radius:var(--radius);background:rgba(255,255,255,.04);border:1px dashed rgba(255,210,122,.35)}
+    .step b{position:absolute;top:-14px;left:18px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),var(--pink));color:#2a0b24;font-family:'Fredoka',sans-serif}
+    .step h3{font-family:'Fredoka','Noto Sans Bengali',sans-serif;font-size:1.05rem;margin-bottom:4px}
+    .step p{color:var(--muted);font-size:.93rem}
+
+    /* features */
+    .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:38px}
+    .feature{background:linear-gradient(160deg,rgba(26,32,82,.95),rgba(21,26,69,.7));border-radius:var(--radius);padding:24px 20px;border:1px solid var(--line);transition:transform .25s,border-color .25s,box-shadow .25s}
+    .feature:hover{transform:translateY(-5px);border-color:rgba(255,107,157,.5);box-shadow:0 16px 36px rgba(0,0,0,.35)}
+    .feature .icon{width:52px;height:52px;display:grid;place-items:center;font-size:1.6rem;border-radius:16px;background:rgba(255,107,157,.14);margin-bottom:12px}
+    .feature h3{font-family:'Fredoka','Noto Sans Bengali',sans-serif;font-size:1.12rem;margin-bottom:6px}
+    .feature p{color:var(--muted);font-size:.94rem}
+
+    /* QR */
+    .section{display:none}
+    .section.active{display:block;animation:fade .35s ease}
+    @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .panel{max-width:520px;margin:0 auto 34px;padding:30px 22px;border-radius:26px;background:rgba(26,32,82,.85);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+    .panel input{width:100%;padding:14px 18px;border-radius:14px;border:1px solid rgba(183,156,255,.3);background:rgba(0,0,0,.28);color:var(--text);font:600 1rem 'Nunito','Noto Sans Bengali',sans-serif;margin-bottom:14px;outline:none;transition:.2s}
+    .panel input:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,107,157,.25)}
+    #qrcode{margin:22px auto 0;display:flex;justify-content:center}
+    #qrcode img,#qrcode canvas{border-radius:16px;background:#fff;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);max-width:100%;height:auto}
+    .qr-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+    .qr-actions[hidden]{display:none}
+    #qrMsg{margin:12px 0 0;min-height:1.4em;color:#ffb3c6}
+
+    /* developer (compact) */
+    .dev{display:flex;align-items:center;gap:10px;justify-content:center;width:max-content;max-width:100%;margin:6px auto 0;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-decoration:none;color:var(--text);transition:.2s}
+    .dev:hover{background:rgba(255,255,255,.1);border-color:rgba(255,107,157,.5)}
+    .dev .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 .75rem 'Fredoka',sans-serif;color:#2a0b24;background:linear-gradient(135deg,var(--gold),var(--pink) 60%,var(--lav));flex:none}
+    .dev .who{font-size:.82rem;line-height:1.2;text-align:left}
+    .dev .who small{color:var(--muted);margin-right:4px}
+    .dev .who strong{font-weight:800}
+    .dev .go{color:var(--gold);font-weight:800}
+    .dev[hidden]{display:none}
+
+    footer{text-align:center;padding:26px 0 6px;color:var(--muted);font-size:.9rem}
+    footer p+p{margin-top:6px;font-size:.85rem}
+    footer a{color:var(--lav);text-decoration:none;font-weight:700}
+
+    @media (max-width:600px){
+      .hero{padding:38px 18px 34px;border-radius:22px}
+      .hero .gift{font-size:3.4rem}
+      .btn{padding:13px 22px;width:100%}
+      .cta-group{flex-direction:column}
+      .panel{padding:24px 16px}
+      .dev{text-align:center;flex-direction:column}
+    }
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="floaty" id="floaty" aria-hidden="true"></div>
+  <div class="container">
+    <div class="topbar"><div class="bar">
+      <a class="logo" href="#" data-section="home">BirthdayBox 🎉</a>
+      <div class="langbar" role="group" aria-label="Language">
+        <button type="button" data-ui="bn">বাংলা</button>
+        <button type="button" data-ui="en">English</button>
+      </div>
+    </div></div>
+
+    <nav>
+      <a href="#" class="nav-btn active" data-section="home" data-i18n="navHome"></a>
+      <a href="card.html" class="nav-btn" data-i18n="navCard"></a>
+      <a href="#" class="nav-btn" data-section="qr" data-i18n="navQr"></a>
+    </nav>
+
+    <div id="home" class="section active">
+      <div class="hero">
+        <div class="gift">🎁</div>
+        <h1 id="heroH"></h1>
+        <p data-i18n="heroP"></p>
+        <div class="cta-group">
+          <a href="card.html" class="btn btn-primary" data-i18n="ctaCard"></a>
+          <a href="#" class="btn btn-secondary" data-section="qr" data-i18n="ctaQr"></a>
+        </div>
+        <div class="chips"><span data-i18n="c1"></span><span data-i18n="c2"></span><span data-i18n="c3"></span></div>
+      </div>
+
+      <h2 class="title" data-i18n="howH"></h2>
+      <p class="sub" data-i18n="howSub"></p>
+      <div class="steps">
+        <div class="step"><b>1</b><h3 data-i18n="st1h"></h3><p data-i18n="st1p"></p></div>
+        <div class="step"><b>2</b><h3 data-i18n="st2h"></h3><p data-i18n="st2p"></p></div>
+        <div class="step"><b>3</b><h3 data-i18n="st3h"></h3><p data-i18n="st3p"></p></div>
+      </div>
+
+      <div class="features">
+        <div class="feature"><div class="icon">🎁</div><h3 data-i18n="f1h"></h3><p data-i18n="f1p"></p></div>
+        <div class="feature"><div class="icon">📷</div><h3 data-i18n="f2h"></h3><p data-i18n="f2p"></p></div>
+        <div class="feature"><div class="icon">🎤</div><h3 data-i18n="f3h"></h3><p data-i18n="f3p"></p></div>
+        <div class="feature"><div class="icon">🔒</div><h3 data-i18n="f4h"></h3><p data-i18n="f4p"></p></div>
+        <div class="feature"><div class="icon">💌</div><h3 data-i18n="f5h"></h3><p data-i18n="f5p"></p></div>
+        <div class="feature"><div class="icon">🌐</div><h3 data-i18n="f6h"></h3><p data-i18n="f6p"></p></div>
+      </div>
+    </div>
+
+    <div id="qr" class="section">
+      <div class="panel">
+        <h2 class="title" data-i18n="qrH"></h2>
+        <p class="sub" data-i18n="qrSub"></p>
+        <input type="text" id="qrText" data-i18n-ph="qrPh" autocomplete="off" />
+        <button class="btn btn-primary" id="qrGo" style="width:100%" data-i18n="qrBtn"></button>
+        <div id="qrcode"></div>
+        <div class="qr-actions" id="qrActions" hidden>
+          <button class="btn btn-secondary" id="qrDl" data-i18n="qrDl"></button>
+        </div>
+        <p id="qrMsg" class="sub" role="status"></p>
+      </div>
+    </div>
+
+    <a class="dev" id="dev" hidden target="_blank" rel="noopener">
+      <span class="av" id="devAv">AK</span>
+      <span class="who"><small data-i18n="devLabel"></small><strong id="devName"></strong></span>
+      <span class="go">↗</span>
+    </a>
+
+    <footer>
+      <p>BirthdayBox • <span data-i18n="free"></span></p>
+      <p data-i18n="private"></p>
+    </footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
+    const D = {
+      bn: {
+        navHome: '🏠 হোম', navCard: '🎁 সারপ্রাইজ কার্ড বানান', navQr: '📱 ফ্রি QR জেনারেটর',
+        heroH: 'প্রিয়জনের জন্মদিনে দিন একটা <em>স্পেশাল সারপ্রাইজ</em>',
+        heroP: 'নাম, ছবি, চিঠি, ভয়েস মেসেজ আর ৫টা কারণ লিখুন কেন সে স্পেশাল। তারপর একটা লিংক পাঠান — প্রাপক PIN দিয়ে খুলে দেখবে।',
+        ctaCard: '✨ এখনই কার্ড বানান', ctaQr: '📱 QR কোড বানান',
+        c1: '১০০% ফ্রি', c2: 'PIN সুরক্ষিত', c3: 'বাংলা + English',
+        howH: 'কীভাবে কাজ করে?', howSub: '৩টা সহজ ধাপে কার্ড রেডি',
+        st1h: 'তথ্য লিখুন', st1p: 'নাম, কারণ, ছবি আর চিঠি দিন। লাইভ প্রিভিউতে দেখে নিন।',
+        st2h: 'PIN দিন', st2p: 'একটা PIN সেট করুন — শুধু সে-ই কার্ড খুলতে পারবে।',
+        st3h: 'লিংক পাঠান', st3p: 'লিংক কপি করুন বা সরাসরি WhatsApp-এ শেয়ার করুন।',
+        f1h: 'গিফট বক্স অ্যানিমেশন', f1p: 'খোলার সাথে সাথে সুন্দর অ্যানিমেশন, বেলুন আর মোমবাতি নেভানোর ফিচার।',
+        f2h: 'ছবি + ক্যাপশন', f2p: 'সর্বোচ্চ ৬টা স্মৃতির ছবি যোগ করুন ক্যাপশনসহ।',
+        f3h: 'ভয়েস মেসেজ', f3p: 'নিজের গলায় ছোট্ট শুভেচ্ছা রেকর্ড করে পাঠাতে পারবেন।',
+        f4h: 'PIN প্রোটেকশন', f4p: 'কার্ড শুধুমাত্র সঠিক PIN দিয়েই খোলা যাবে। সবকিছু এনক্রিপ্টেড।',
+        f5h: 'চিঠি + টেমপ্লেট', f5p: 'বন্ধু, প্রিয়জন বা পরিবারের জন্য রেডি চিঠির টেমপ্লেট আছে।',
+        f6h: 'বাংলা + English', f6p: 'নাম ও লেখা বাংলা বা English-এ দিন, লাইভ প্রিভিউ দেখে নিন।',
+        qrH: 'ফ্রি QR কোড জেনারেটর', qrSub: 'লিংক, টেক্সট বা যেকোনো কিছু লিখে QR কোড বানিয়ে নিন',
+        qrPh: 'লিংক বা টেক্সট লিখুন...', qrBtn: 'QR কোড তৈরি করুন', qrDl: '⬇ PNG ডাউনলোড',
+        qrEmpty: 'দয়া করে কিছু লিখুন!', qrLong: 'লেখাটা QR কোডের জন্য অনেক বড়, একটু ছোট করুন।', qrFail: 'QR লাইব্রেরি লোড হয়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করুন।',
+        devLabel: 'ডেভেলপার', devBtn: '🌐 পোর্টফোলিও দেখুন',
+        free: 'সম্পূর্ণ ফ্রি', private: 'সবকিছু আপনার ব্রাউজারেই হয় — কোনো পেমেন্ট নেই, কোনো অ্যাকাউন্ট নেই।'
+      },
+      en: {
+        navHome: '🏠 Home', navCard: '🎁 Create surprise card', navQr: '📱 Free QR generator',
+        heroH: 'Give a loved one a <em>special birthday surprise</em>',
+        heroP: 'Add a name, photos, a letter, a voice message and five reasons why they are special. Then send one link — the receiver opens it with the PIN.',
+        ctaCard: '✨ Create a card now', ctaQr: '📱 Make a QR code',
+        c1: '100% free', c2: 'PIN protected', c3: 'Bangla + English',
+        howH: 'How it works', howSub: 'Your card is ready in 3 easy steps',
+        st1h: 'Fill in details', st1p: 'Add a name, reasons, photos and a letter. Check the live preview.',
+        st2h: 'Set a PIN', st2p: 'Choose a PIN — only they can open the card.',
+        st3h: 'Send the link', st3p: 'Copy the link or share it straight to WhatsApp.',
+        f1h: 'Gift box animation', f1p: 'A lovely opening animation with balloons and a candle to blow out.',
+        f2h: 'Photos + captions', f2p: 'Add up to 6 memory photos with captions.',
+        f3h: 'Voice message', f3p: 'Record a short greeting in your own voice.',
+        f4h: 'PIN protection', f4p: 'The card opens only with the right PIN. Everything is encrypted.',
+        f5h: 'Letter + templates', f5p: 'Ready-made letter templates for a friend, a loved one or family.',
+        f6h: 'Bangla + English', f6p: 'Write names and text in Bangla or English and check the live preview.',
+        qrH: 'Free QR code generator', qrSub: 'Type a link, text or anything and get a QR code',
+        qrPh: 'Type a link or text...', qrBtn: 'Create QR code', qrDl: '⬇ Download PNG',
+        qrEmpty: 'Please type something!', qrLong: 'That text is too long for a QR code. Please shorten it.', qrFail: 'The QR library did not load. Check your internet and refresh.',
+        devLabel: 'Developer', devBtn: '🌐 View portfolio',
+        free: 'Completely free', private: 'Everything runs in your browser — no payment, no account.'
+      }
+    };
+    let L = 'bn';
+    try { L = localStorage.getItem('bbUI') === 'en' ? 'en' : 'bn'; } catch (e) {}
+    const T = k => (D[L] && D[L][k]) || D.bn[k] || k;
+    const S = window.CARD_SETTINGS || {};
+
+    function applyLang() {
+      document.documentElement.lang = L;
+      document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
+      document.getElementById('heroH').innerHTML = T('heroH');
+      document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = T(e.dataset.i18nPh); });
+      document.querySelectorAll('.langbar button').forEach(b => b.classList.toggle('on', b.dataset.ui === L));
+      renderDev();
+    }
+    function renderDev() {
+      const box = document.getElementById('dev');
+      if (!S.creditName) { box.hidden = true; return; }
+      const url = S.creditUrl || '#';
+      box.hidden = false;
+      document.getElementById('devName').textContent = S.creditName;
+      document.getElementById('devAv').textContent = (w => (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase())(S.creditName.trim().split(/\s+/));
+      box.href = url;
+    }
+    document.querySelectorAll('.langbar button').forEach(b => b.addEventListener('click', () => {
+      L = b.dataset.ui;
+      try { localStorage.setItem('bbUI', L); } catch (e) {}
+      applyLang();
+    }));
+
+    document.querySelectorAll('[data-section]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        const target = el.getAttribute('data-section');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const nb = document.querySelector('.nav-btn[data-section="' + target + '"]');
+        if (nb) nb.classList.add('active');
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        const sec = document.getElementById(target);
+        if (sec) sec.classList.add('active');
+        window.scrollTo({ top: 0 });
+      });
+    });
+
+    function generateQR() {
+      const text = document.getElementById('qrText').value.trim();
+      const msg = document.getElementById('qrMsg');
+      const box = document.getElementById('qrcode');
+      const act = document.getElementById('qrActions');
+      msg.textContent = '';
+      if (!text) { msg.textContent = T('qrEmpty'); return; }
+      if (typeof QRCode === 'undefined') { msg.textContent = T('qrFail'); return; }
+      box.innerHTML = '';
+      act.hidden = true;
+      try {
+        new QRCode(box, { text: text, width: 220, height: 220, colorDark: '#0b0f2a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        act.hidden = false;
+      } catch (e) {
+        box.innerHTML = '';
+        msg.textContent = T('qrLong');
+      }
+    }
+    document.getElementById('qrGo').addEventListener('click', generateQR);
+    document.getElementById('qrText').addEventListener('keydown', e => { if (e.key === 'Enter') generateQR(); });
+    document.getElementById('qrDl').addEventListener('click', () => {
+      const c = document.querySelector('#qrcode canvas');
+      const img = document.querySelector('#qrcode img');
+      const src = c ? c.toDataURL('image/png') : (img ? img.src : '');
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src; a.download = 'qr-code.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+
+    /* floating emojis */
+    (function () {
+      const f = document.getElementById('floaty'), em = ['🎈', '🎉', '🎂', '✨', '💖', '🎁'];
+      for (let i = 0; i < 9; i++) {
+        const s = document.createElement('span');
+        s.textContent = em[i % em.length];
+        s.style.left = (6 + i * 11) + '%';
+        s.style.animationDuration = (14 + (i % 4) * 4) + 's';
+        s.style.animationDelay = (-i * 2.3) + 's';
+        s.style.fontSize = (20 + (i % 3) * 8) + 'px';
+        f.appendChild(s);
+      }
+    })();
+    applyLang();
+  </script>
+</body>
+</html>
