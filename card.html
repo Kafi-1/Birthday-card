@@ -2742,6 +2742,7 @@ const I18N = {
         fSign: 'শেষে সাইন-অফ (না লিখলে "ভালোবাসায়, আপনার নাম" হবে)',
         s5: '৫. ভয়েস মেসেজ (ইচ্ছা হলে)', vRec: '🎤 রেকর্ড', vPick: '📁 ফাইল বাছুন', vClr: 'মুছুন',
         vNote: 'ছোট ভয়েস (সর্বোচ্চ ২০ সেকেন্ড) লিংকের ভেতরেই থাকে। বড় ফাইল রাখা যায় না।',
+        shortening: 'ছোট লিংক বানানো হচ্ছে...', shortFail: 'ছোট লিংক বানানো যায়নি (api.php কাজ করছে না), তাই লম্বা লিংক দেওয়া হলো — সেটাও কাজ করবে।',
         sMusic: '🎵 গান', fMusic: 'কার্ড খোলার সময় কোন গান বাজবে?', mBday: '🎂 জন্মদিনের গান (Happy Birthday)', mLove: '💌 ভালোবাসার চিঠির গান (প্রিয়জনের জন্য)', mNone: '🔇 কোনো গান না', mTry: '▶ গান শুনে দেখুন', mStop: '⏹ থামান',
         s6: '৬. পিন (PIN)', fPin: 'কার্ড খোলার গোপন পিন (কমপক্ষে ৪ অক্ষর)', showPin: 'পিন দেখান',
         btnCreate: 'কার্ড তৈরি করুন', btnPreview: 'পুরো প্রিভিউ দেখুন',
@@ -2772,6 +2773,7 @@ const I18N = {
         fSign: 'Sign-off (if empty it will say "With love, your name")',
         s5: '5. Voice message (optional)', vRec: '🎤 Record', vPick: '📁 Choose file', vClr: 'Remove',
         vNote: 'A short voice message (max 20 seconds) is stored inside the link. Large files cannot be kept.',
+        shortening: 'Making a short link...', shortFail: 'Could not make a short link (api.php is not working), so the long link was used — it still works.',
         sMusic: '🎵 Song', fMusic: 'Which song plays when the card opens?', mBday: '🎂 Birthday song (Happy Birthday)', mLove: '💌 Love letter song (for your partner)', mNone: '🔇 No song', mTry: '▶ Try the song', mStop: '⏹ Stop',
         s6: '6. PIN', fPin: 'Secret PIN to open the card (at least 4 characters)', showPin: 'Show PIN',
         btnCreate: 'Create card', btnPreview: 'Full preview',
@@ -4142,6 +4144,24 @@ function applyCardLang() {
         }
         const hashOf = () => location.hash || '';
         const baseOf = () => location.href.split('#')[0];
+        const SHORT_ID = /^[A-Za-z0-9]{4,12}$/;
+        const apiUrl = () => (S.shortApi === undefined ? 'api.php' : S.shortApi);
+        async function saveShort(code) {
+            const api = apiUrl();
+            if (!api) return '';
+            const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+            try {
+                const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: code }), signal: ac.signal });
+                const j = await r.json();
+                return (r.ok && j && SHORT_ID.test(j.id || '')) ? j.id : '';
+            } catch (e) { return ''; } finally { clearTimeout(tm); }
+        }
+        async function loadShort(id) {
+            const r = await fetch(apiUrl() + '?id=' + encodeURIComponent(id), { cache: 'no-store' });
+            const j = await r.json();
+            if (!r.ok || !j || typeof j.c !== 'string') throw new Error('nolink');
+            return j.c;
+        }
 
         /* ---- seal / open: the card is encrypted with the PIN (AES-GCM, key from PBKDF2) and lives only inside the link ---- */
         const b64 = {
@@ -4647,7 +4667,11 @@ $('#btnCreate').onclick = async () => {
         const pin = $('#fPin').value;
         const code = await seal(o, pin);
         err.textContent = '';
-        await showLink(baseOf() + '#c=' + code, pin);
+        err.textContent = t('shortening');
+        const sid = await saveShort(code);
+        err.textContent = '';
+        await showLink(baseOf() + '#c=' + (sid || code), pin);
+        if (!sid && apiUrl()) $('#linkNote').textContent = t('shortFail');
         btn.disabled = false;
     } catch (x) {
         err.textContent = t('errGeneric');
@@ -4682,7 +4706,11 @@ $('#btnAgain').addEventListener('click', () => {
                                                     err.textContent = 'Opening... / খুলছে...';
                                                     const h = hashOf();
                                                     try {
-                                                        if (gateCode === null) gateCode = h.replace(/^#c=/, '');
+                                                        if (gateCode === null) {
+                                                            let c0 = h.replace(/^#c=/, '');
+                                                            if (SHORT_ID.test(c0)) c0 = await loadShort(c0);
+                                                            gateCode = c0;
+                                                        }
                                                     } catch (e) {
                                                         err.textContent = 'This link looks incomplete or broken. Ask for the link again. / লিংকটা ভাঙা বা অসম্পূর্ণ মনে হচ্ছে, আবার চেয়ে নিন।';
                                                         btn.disabled = false;

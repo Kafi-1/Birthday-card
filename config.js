@@ -5,6 +5,7 @@ window.CARD_SETTINGS = {
   creditName: 'Abdullah Al Kafi',                 // leave '' to hide the developer badge
   creditUrl: 'https://kafi.dev.bd',
   creditLabel: 'Developed by',
+  shortApi: 'api.php',                            // short-link store (needs PHP hosting). '' = always use long links
   songs: {                                        // card song choices
     bday: 'https://www.orangefreesounds.com/wp-content/uploads/2016/06/Happy-birthday-song.mp3',   // birthday
     love: 'https://cdn.pixabay.com/audio/2023/07/23/audio_a6d45ec520.mp3'                           // love letter / lover
