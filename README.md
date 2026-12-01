@@ -17,3 +17,17 @@ Repo → Settings → Pages → Source: `Deploy from a branch` → `main` / `(ro
 - DNS check হলে "Enforce HTTPS" টিক দিন (https ছাড়া কার্ড লক/আনলক হয় না).
 
 কার্ডের লিংক হবে `https://আপনার-domain/card.html#c=...` — মানে শেয়ার লিংক আপনার domain থেকেই বের হবে।
+
+## ছোট লিংক (GitHub Pages) — Firebase সেটআপ (ফ্রি, ৩ মিনিট)
+GitHub Pages-এ PHP চলে না, তাই `api.php` কাজ করবে না। এর বদলে Firebase Realtime Database ব্যবহার করুন:
+1. https://console.firebase.google.com → Add project → (Analytics বন্ধ রাখুন)।
+2. Build → **Realtime Database** → Create database → Test mode না, **Locked mode** নিন।
+3. **Rules** ট্যাবে এটা বসিয়ে Publish করুন:
+```
+{ "rules": { "cards": { "$id": {
+  ".read": true,
+  ".write": "!data.exists() && newData.isString() && newData.val().length < 900000"
+}}}}
+```
+4. Data ট্যাবের উপরের URL (যেমন `https://xxxx-default-rtdb.firebaseio.com`) কপি করে `config.js`-এ `firebaseUrl: '...'` এ বসান।
+এরপর লিংক হবে `card.html#c=a8Kx92`। Rules-এ "লিস্ট দেখা" ও "মুছে ফেলা/বদলানো" বন্ধ, শুধু নতুন কার্ড সেভ ও আইডি ধরে পড়া যায়। সেটআপ কাজ না করলে লম্বা লিংক দেয়।

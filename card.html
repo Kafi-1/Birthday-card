@@ -2742,7 +2742,7 @@ const I18N = {
         fSign: 'শেষে সাইন-অফ (না লিখলে "ভালোবাসায়, আপনার নাম" হবে)',
         s5: '৫. ভয়েস মেসেজ (ইচ্ছা হলে)', vRec: '🎤 রেকর্ড', vPick: '📁 ফাইল বাছুন', vClr: 'মুছুন',
         vNote: 'ছোট ভয়েস (সর্বোচ্চ ২০ সেকেন্ড) লিংকের ভেতরেই থাকে। বড় ফাইল রাখা যায় না।',
-        shortening: 'ছোট লিংক বানানো হচ্ছে...', shortFail: 'ছোট লিংক বানানো যায়নি (api.php কাজ করছে না), তাই লম্বা লিংক দেওয়া হলো — সেটাও কাজ করবে।',
+        shortening: 'ছোট লিংক বানানো হচ্ছে...', shortFail: 'ছোট লিংক বানানো যায়নি (সার্ভার সেটআপ কাজ করছে না), তাই লম্বা লিংক দেওয়া হলো — সেটাও কাজ করবে।',
         sMusic: '🎵 গান', fMusic: 'কার্ড খোলার সময় কোন গান বাজবে?', mBday: '🎂 জন্মদিনের গান (Happy Birthday)', mLove: '💌 ভালোবাসার চিঠির গান (প্রিয়জনের জন্য)', mNone: '🔇 কোনো গান না', mTry: '▶ গান শুনে দেখুন', mStop: '⏹ থামান',
         s6: '৬. পিন (PIN)', fPin: 'কার্ড খোলার গোপন পিন (কমপক্ষে ৪ অক্ষর)', showPin: 'পিন দেখান',
         btnCreate: 'কার্ড তৈরি করুন', btnPreview: 'পুরো প্রিভিউ দেখুন',
@@ -2773,7 +2773,7 @@ const I18N = {
         fSign: 'Sign-off (if empty it will say "With love, your name")',
         s5: '5. Voice message (optional)', vRec: '🎤 Record', vPick: '📁 Choose file', vClr: 'Remove',
         vNote: 'A short voice message (max 20 seconds) is stored inside the link. Large files cannot be kept.',
-        shortening: 'Making a short link...', shortFail: 'Could not make a short link (api.php is not working), so the long link was used — it still works.',
+        shortening: 'Making a short link...', shortFail: 'Could not make a short link (storage setup is not working), so the long link was used — it still works.',
         sMusic: '🎵 Song', fMusic: 'Which song plays when the card opens?', mBday: '🎂 Birthday song (Happy Birthday)', mLove: '💌 Love letter song (for your partner)', mNone: '🔇 No song', mTry: '▶ Try the song', mStop: '⏹ Stop',
         s6: '6. PIN', fPin: 'Secret PIN to open the card (at least 4 characters)', showPin: 'Show PIN',
         btnCreate: 'Create card', btnPreview: 'Full preview',
@@ -4145,19 +4145,42 @@ function applyCardLang() {
         const hashOf = () => location.hash || '';
         const baseOf = () => location.href.split('#')[0];
         const SHORT_ID = /^[A-Za-z0-9]{4,12}$/;
-        const apiUrl = () => (S.shortApi === undefined ? 'api.php' : S.shortApi);
-        async function saveShort(code) {
-            const api = apiUrl();
-            if (!api) return '';
+        const fbUrl = () => (S.firebaseUrl || '').replace(/\/+$/, '');
+        const apiUrl = () => (S.shortApi === undefined ? '' : S.shortApi);
+        const shortOn = () => !!(fbUrl() || apiUrl());
+        const ABC = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const newId = () => { const r = new Uint8Array(6); crypto.getRandomValues(r); return Array.from(r, x => ABC[x % ABC.length]).join(''); };
+        async function timed(url, opt) {
             const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+            try { return await fetch(url, Object.assign({ signal: ac.signal, cache: 'no-store' }, opt)); } finally { clearTimeout(tm); }
+        }
+        async function saveShort(code) {
             try {
-                const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: code }), signal: ac.signal });
-                const j = await r.json();
-                return (r.ok && j && SHORT_ID.test(j.id || '')) ? j.id : '';
-            } catch (e) { return ''; } finally { clearTimeout(tm); }
+                if (fbUrl()) {                       // Firebase Realtime Database (works on GitHub Pages)
+                    for (let k = 0; k < 6; k++) {
+                        const id = newId();
+                        const r = await timed(fbUrl() + '/cards/' + id + '.json', { method: 'PUT', body: JSON.stringify(code) });
+                        if (r.ok) return id;         // 401 = id already taken (rules never overwrite) -> try another
+                        if (r.status !== 401 && r.status !== 403) return '';
+                    }
+                    return '';
+                }
+                if (apiUrl()) {                      // PHP hosting
+                    const r = await timed(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: code }) });
+                    const j = await r.json();
+                    return (r.ok && j && SHORT_ID.test(j.id || '')) ? j.id : '';
+                }
+            } catch (e) {}
+            return '';
         }
         async function loadShort(id) {
-            const r = await fetch(apiUrl() + '?id=' + encodeURIComponent(id), { cache: 'no-store' });
+            if (fbUrl()) {
+                const r = await timed(fbUrl() + '/cards/' + encodeURIComponent(id) + '.json');
+                const c = await r.json();
+                if (!r.ok || typeof c !== 'string') throw new Error('nolink');
+                return c;
+            }
+            const r = await timed(apiUrl() + '?id=' + encodeURIComponent(id));
             const j = await r.json();
             if (!r.ok || !j || typeof j.c !== 'string') throw new Error('nolink');
             return j.c;
@@ -4671,7 +4694,7 @@ $('#btnCreate').onclick = async () => {
         const sid = await saveShort(code);
         err.textContent = '';
         await showLink(baseOf() + '#c=' + (sid || code), pin);
-        if (!sid && apiUrl()) $('#linkNote').textContent = t('shortFail');
+        if (!sid && shortOn()) $('#linkNote').textContent = t('shortFail');
         btn.disabled = false;
     } catch (x) {
         err.textContent = t('errGeneric');

@@ -48,3 +48,6 @@
 - লিংক এখন `card.html#c=a8Kx92` (৬ অক্ষর)। এনক্রিপ্ট করা কার্ডের লেখা `api.php` দিয়ে সার্ভারের `cards/` ফোল্ডারে জমা হয়; PIN সার্ভারে যায় না।
 - **আপলোড করতে হবে:** `api.php` কার্ডের একই ফোল্ডারে (PHP hosting লাগবে)। `cards/` ফোল্ডার নিজে তৈরি হবে (না হলে হাতে বানিয়ে write permission দিন)।
 - `api.php` কাজ না করলে আগের মতো লম্বা লিংক দেয় — কার্ড নষ্ট হয় না। `config.js`-এ `shortApi: ''` দিলে সবসময় লম্বা লিংক।
+
+## v5
+- GitHub Pages-এর জন্য ছোট লিংক: `config.js`-এ `firebaseUrl` (Firebase Realtime Database REST)। `api.php` শুধু PHP hosting-এর জন্য, আলাদা অপশন।
